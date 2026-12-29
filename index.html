@@ -70,7 +70,11 @@ td.booked.ext{background:#e0f2f1;border:1px solid #4db6ac}.b-out{background:#e0f
 .wk .wd{width:42px;background:none;font-size:11px;text-align:center;cursor:pointer;border:0}
 .wtoday td:not(.wd){background:#e9f5eb}
 .wc{font-size:10px;line-height:1.25;border-radius:4px;padding:2px 3px;margin:1px 0;cursor:pointer;word-break:break-word}
-.wc-train{background:var(--book)}.wc-match{background:#eadcff}.wc-req{background:#fff3cd;border:1px dashed #f0b400}.wc-out{background:#e0f2f1}.wc-closed{background:var(--closed);color:#8a1c14}.wc-mow{background:#eceff1;color:#37474f;border:1px dashed #90a4ae}
+.wc-train{background:var(--book)}.wc-match{background:#eadcff}.wc-req{background:#fff3cd;border:1px dashed #f0b400}.wc-out{background:#e0f2f1}.wc-closed{background:var(--closed);color:#8a1c14}
+table.mo{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed}table.mo th{font-size:11px;color:var(--muted);font-weight:600;padding:2px}
+table.mo td{background:#f7f9f6;border-radius:6px;height:58px;vertical-align:top;padding:3px;cursor:pointer;font-size:12px}table.mo td.om{opacity:.45}table.mo td.mt{outline:2px solid #1a6b30;background:#e9f5eb}
+table.mo td b{display:block;font-size:12px}.md{display:inline-block;min-width:16px;padding:0 3px;margin:1px 1px 0 0;border-radius:8px;font-size:10px;text-align:center;line-height:15px}
+.md.t{background:var(--book)}.md.m{background:#eadcff}.md.o{background:#e0f2f1}.md.c{background:none;padding:0}.wc-mow{background:#eceff1;color:#37474f;border:1px dashed #90a4ae}
 td.closed.mow{background:repeating-linear-gradient(135deg,#eceff1 0 6px,#e3e8eb 6px 12px)!important;color:#37474f;border:1px solid #b0bec5}.wc-goal{background:#fff0c2;color:#7a5a00}
 td.booked.req{background:#fff3cd;border:2px dashed #f0b400}
 .b-req{background:#fff3cd;color:#6b5000}
@@ -143,7 +147,7 @@ ol{padding-left:20px;font-size:13px}
 const LS={_m:{},getItem(k){try{return localStorage.getItem(k)}catch(e){return this._m[k]??null}},setItem(k,v){try{localStorage.setItem(k,v)}catch(e){this._m[k]=v}},removeItem(k){try{localStorage.removeItem(k)}catch(e){delete this._m[k]}}};
 function ask(t){return new Promise(res=>{const d=document.createElement('div');d.id='askBox';d.innerHTML='<div class="sheet"><p style="white-space:pre-wrap;margin-top:0"></p><div class="row"><button class="btn">Yes</button><button class="btn sec">No</button></div></div>';d.querySelector('p').textContent=t;const[y,n]=d.querySelectorAll('button');y.onclick=()=>{d.remove();res(true)};n.onclick=()=>{d.remove();res(false)};document.body.appendChild(d);});}
 
-const APP_REVISION = 16;
+const APP_REVISION = 17;
 const KEY_DATA='mgaa_pitch_data', KEY_FB='mgaa_pitch_fbcfg', KEY_SESS='mgaa_pitch_session';
 const GRADES=['Nursery','U6','U7','U8','U9','U10','U11','U12','U13','U14','U15','U16','Minor','Junior F','Junior E','Junior D','Junior C','Junior B','Junior A','Premier Intermediate','Senior'];
 /* Galway camogie adult grades: Junior D–A, Intermediate, Senior (no Junior E/F or Premier Intermediate) */
@@ -835,10 +839,11 @@ function renderMain(){
   const sv=saveText(),pill=`<span class="pill ${sv.cls}" id="savePill" role="status" onclick="saveInfo()">${sv.t}</span>`;
   const pend=isAdmin()?Object.values(S.users).filter(u=>u.status==='pending').length+Object.keys(S.requests||{}).length:0;
   let body='';
-  if(view.tab==='day')body=renderDay();else if(view.tab==='bookings')body=renderBookings();else if(view.tab==='closures')body=renderClosures();else body=renderMore();
-  const tabs=[['day','📅','Pitches'],['bookings','📝','Bookings'],['closures','🚧','Closures'],['more','👤',(isAdmin()?'Admin':'Me')+(pend?` (${pend})`:'')]];
+  if(view.tab==='day')body=renderDay();else if(view.tab==='cal')body=renderCal();else if(view.tab==='bookings')body=renderBookings();else if(view.tab==='closures')body=renderClosures();else if(view.tab==='club')body=renderClub();else body=renderMore();
+  const acts=[requestsCard(),slotReqCard(),mowReqCard()].filter(Boolean).length;
+  const tabs=[['day','🏟️','Book'],['cal','🗓️','Calendar'],['bookings','📝','Bookings'+(acts?' 🔔':'')],['closures','🚧','Closures'],['club','🔑','Club'],['more','👤',(isAdmin()?'Admin':'Me')+(pend?` (${pend})`:'')]];
   appEl.innerHTML=`<header class="top"><img class="crestsm" src="${CREST}" alt="" onclick="go('day')"><div class="t"><h1>${esc(S.config.clubName)}</h1><div class="sub">Rev ${APP_REVISION} · Pitch Booking</div></div>${isStandalone()?'':'<button class="pill inst" onclick="installApp()" title="Install the app">📲 Install</button>'}${pill}<span class="pill" onclick="go('more')">👤<span class="nm"> ${esc(firstName(me.name))}</span></span></header>
-  <div class="wrap">${updateBar()}${isAdmin()?`<div class="tbar"><span class="muted">Admin</span><button class="btn sec sm" onclick="backup()">💾 Backup</button><button class="btn sec sm" onclick="openRestore()">♻️ Restore</button></div>`:''}${body}</div>
+  <div class="wrap">${updateBar()}${isAdmin()&&view.tab==='more'?`<div class="tbar"><span class="muted">Admin</span><button class="btn sec sm" onclick="backup()">💾 Backup</button><button class="btn sec sm" onclick="openRestore()">♻️ Restore</button></div>`:''}${body}</div>
   <nav class="tabs">${tabs.map(t=>`<button class="${view.tab===t[0]?'on':''}" onclick="go('${t[0]}')"><span class="i">${t[1]}</span>${t[2]}</button>`).join('')}</nav>`;
 }
 
@@ -858,48 +863,116 @@ function pitchStatus(pid,d){
   return gb+(full?`<span class="badge b-closed">Closed · ${esc(full.type.split(' /')[0])}</span>`:'<span class="badge b-part">Part blocked</span>');
 }
 function renderDay(){
-  const d=view.date,ps=pitchList(),nowM=nowMins(d),{fs,fe}=finderTimes(),o=S.config.openTime,c=S.config.closeTime;
-  let h=`<div class="strip plain" style="height:130px;background-image:url('${photo('banner')}');background-position:center 78%"></div>`;
-  h+=`<div class="seg"><button class="btn ${view.mode==='week'?'sec':''}" onclick="view.mode='day';render(true)">📅 Day</button><button class="btn ${view.mode==='week'?'':'sec'}" onclick="view.mode='week';render(true)">🗓️ Week planner</button></div>`;
-  if(view.mode==='week')return h+requestsCard()+slotReqCard()+mowReqCard()+noticesCard()+renderWeek();
-  h+=`<div class="datebar"><button class="btn sec" onclick="shiftDay(-1)">‹</button><div class="d">${fmtDate(d)}${d===today()?'<div class="muted">Today</div>':''}<div class="muted" style="font-size:12px;font-weight:400">🌇 Sunset ${fmtT(sunsetMin(d))} · 💡 lights from ${fmtT(lightsFrom(d))}</div></div><button class="btn sec" onclick="shiftDay(1)">›</button></div>
-  <div class="row" style="margin-bottom:10px"><input type="date" value="${d}" onchange="setDate(this.value)" style="flex:1"><button class="btn sec" onclick="setDate(today())">Today</button></div>`;
-  h+=requestsCard()+slotReqCard()+mowReqCard();
-  h+=noticesCard();
-  h+=`<button class="btn wa sm" style="margin-bottom:10px" onclick="shareDay('${d}')">📤 Post this day to a WhatsApp group</button>`;
-  if(canClose())h+=`<div class="grid2" style="margin-bottom:10px"><button class="btn red" onclick="openClosure({from:'${d}'})">🚧 Close pitch / Block</button><button class="btn red" onclick="openClosure({from:'${d}',scope:'goals'})">🥅 Close goal areas</button></div>`;
-  h+=`<div class="card"><h3>🔎 Find a free pitch</h3><div class="grid2">
-  <div><label class="f">Start</label><select onchange="view.fs=+this.value;if(view.fe<=view.fs)view.fe=view.fs+60;render(true)">${timeOpts(fs,o,c-15)}</select></div>
-  <div><label class="f">Finish</label><select onchange="view.fe=+this.value;render(true)">${timeOpts(fe,o+15,c)}</select></div></div><div style="margin-top:8px">`;
-  for(const p of ps){
-    const cl=clash(p.id,d,fs,fe,null,'whole'),past=fs<nowM;
-    const parts=cl&&cl.type==='booking'&&!past?freeAreasAt(p.id,d,fs,fe):[];
-    const used=bookingsOn(p.id,d).filter(b=>fs<b.end&&fe>b.start);
-    let st;
-    if(past)st='⏱ That time has passed';
-    else if(!cl)st='✅ '+(sectionsOf(p.id).length?'Whole pitch free':isWall(p)?'Wall free':'Free')+(used.length?' (behind goals in use)':'');
-    else if(cl.type==='closure')st='❌ Closed – '+esc(cl.item.type);
-    else st=(parts.length?'🟡 Part used: ':'❌ ')+used.map(b=>kindIcon(b)+' '+teamHtml(b.team)+(b.area&&b.area!=='whole'?' ('+esc(areaName(p.id,b.area))+')':'')+' '+fmtT(b.start)+'–'+fmtT(b.end)+' · '+esc(firstName(b.byName))).join('; ');
-    h+=`<div style="padding:7px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><div style="min-width:0;flex:1"><span class="dot" style="background:${esc(p.colour)}"></span><b>${esc(p.name)}</b> <span class="muted">${esc(p.desc||'')}</span><div class="muted">${st}${seniorGoalsClosed(p.id,d,fs,fe)?' · <b style="color:#9b1c12">🥅 Goal areas closed – juvenile goals</b>':''}</div></div>${!cl&&!past?`<button class="btn sm" onclick="openBooking({pitch:'${p.id}',date:'${d}',start:${fs},end:${fe}})">Book</button>`:''}</div>
-    ${parts.length?`<div class="row" style="gap:4px;margin-top:4px">${parts.map(s=>`<button class="btn sec sm" onclick="openBooking({pitch:'${p.id}',date:'${d}',start:${fs},end:${fe},area:'${s.id}'})">Book ${esc(s.name)}</button>`).join('')}</div>`:''}</div>`;
-  }
-  h+=`</div></div><div class="card"><h3>🟢 Free slots${d===today()?' (from now)':''}</h3>`;
-  for(const p of ps){
-    const fr=freeRanges(p.id,d,nowM,'whole'),chips=r=>r.length?r.map(x=>`<span>${fmtT(x[0])}–${fmtT(x[1])}</span>`).join(''):'<span class="muted" style="background:none;border:0">No free time</span>',secs=sectionsOf(p.id);
-    h+=`<div style="margin-bottom:8px"><span class="dot" style="background:${esc(p.colour)}"></span><b>${esc(p.name)}</b> <span class="muted">${esc(p.desc||'')}${secs.length?' · whole pitch':''}</span><div class="chips">${chips(fr)}</div>
-    ${secs.length?`<details style="margin-top:2px"><summary class="muted" style="cursor:pointer">Free by section</summary>${secs.map(s=>`<div style="margin-top:4px"><span class="muted">${esc(s.name)}</span><div class="chips">${chips(freeRanges(p.id,d,nowM,s.id))}</div></div>`).join('')}</details>`:''}</div>`;
-  }
-  const gcl=ps.map(p=>goalClosuresOn(p.id,d).map(c=>`<div class="msg bad" style="cursor:pointer" onclick="openClosureDetail('${c.id}')">🥅 <b>${esc(p.name)} goal areas closed</b> (use juvenile goals) ${c.allDay?'all day':fmtT(c.start)+'–'+fmtT(c.end)} – ${esc(c.type)}${c.note?' · '+esc(c.note):''}</div>`).join('')).join('');
-  const juv=Object.values(S.bookings).filter(b=>b.date===d&&b.goals==='juvenile').sort((a,b)=>a.start-b.start);
-  h+=`</div><div class="card"><h3>🥅 Goals</h3>${gcl||'<div class="muted">Goal areas open on all pitches.</div>'}
-  <div style="margin-top:8px"><b>Juvenile goals</b> <span class="muted">(${juvStock()} in total)</span></div>
-  ${juv.length?juv.map(b=>`<div class="muted">${fmtT(b.start)}–${fmtT(b.end)} · ${b.juvGoals} on ${esc(whereLabel(b))} · ${teamHtml(b.team)} (${esc(firstName(b.byName))})</div>`).join(''):'<div class="muted">All free today.</div>'}</div>`;
-  h+=hallCard()+codesCard();
-  h+=`<details class="card" id="phDet" ${view.phOpen?'open':''} ontoggle="view.phOpen=this.open"><summary style="font-weight:700;cursor:pointer">📷 Pitch photos &amp; map</summary><div class="phgrid" style="margin-top:10px">${photoTile('club','Whole club')}${ps.map(p=>photoTile(p.id,pitchFull(p))).join('')}${photoTile('goalSenior','Senior goals')}${photoTile('goalJuv','Juvenile goals')}${photoTile('drone1','Grounds at dusk')}${photoTile('drone2','Grounds from the back')}${photoTile('clubhouse','Clubhouse')}${photoTile('banner','Club banner')}</div><div class="muted" style="margin-top:6px">Tap a photo to enlarge.</div></details>`;
+  const d=view.date,ps=pitchList(),nowM=nowMins(d);
+  const acts=[requestsCard(),slotReqCard(),mowReqCard()].filter(Boolean).length;
+  let h='';
+  if(acts)h+=`<div class="msg warn" style="cursor:pointer;margin-bottom:10px" onclick="go('bookings')">🔔 <b>${acts>1?'Some requests need':'A request needs'} your answer</b> — tap to see</div>`;
+  h+=finderCard();
+  h+=`<div class="datebar"><button class="btn sec" onclick="shiftDay(-1)">‹</button><div class="d" style="position:relative">📅 ${fmtDate(d)}${d===today()?' <span class="muted">· Today</span>':''}<input type="date" value="${d}" onchange="setDate(this.value)" aria-label="Pick a date" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%"><div class="muted" style="font-size:12px;font-weight:400">🌇 Sunset ${fmtT(sunsetMin(d))} · 💡 lights from ${fmtT(lightsFrom(d))}${d!==today()?'':' · tap the date to change it'}</div></div><button class="btn sec" onclick="shiftDay(1)">›</button></div>
+  ${d!==today()?`<div style="text-align:center;margin:-4px 0 8px"><button class="btn sec sm" onclick="setDate(today())">Back to today</button></div>`:''}`;
   h+=`<div class="card" style="padding:8px"><div class="legend"><span><i style="background:var(--free);border:1px solid var(--freeb)"></i>Free</span><span><i style="background:var(--book);border:1px solid var(--bookb)"></i>Training</span><span><i style="background:#eadcff;border:1px solid #a47be0"></i>Match</span><span><i style="background:repeating-linear-gradient(135deg,var(--book) 0 3px,var(--free) 3px 6px);border:1px dashed var(--bookb)"></i>Part used</span><span><i style="background:var(--closed);border:1px solid var(--closedb)"></i>Closed</span><span><i style="background:var(--past)"></i>Past</span></div>
   <div class="muted" style="margin-bottom:6px">Tap a green slot to book · tap a striped slot to book the free part${canClose()?' · tap a pitch name to close it':''}.</div>${buildGrid(d,ps,nowM)}</div>`;
   return h;
 }
+/* ---------- find a free slot: pick a day, a time, or both ---------- */
+function ffState(){if(!view.ff)view.ff={date:today(),any:false,time:'',len:60,space:'any',weeks:1,show:false};if(view.ff.date<today())view.ff.date=today();return view.ff;}
+const lenLabel=n=>n<60?n+' min':(n%60===0?n/60+' hr':Math.floor(n/60)+({15:'¼',30:'½',45:'¾'}[n%60])+' hr');
+function finderCard(){const f=ffState(),o=S.config.openTime,c=S.config.closeTime,more=f.space!=='any'||f.weeks>1;
+  return `<div class="card" style="border:2px solid #b7dfc0;padding:12px"><h3 style="margin-bottom:6px">🔎 Find a free slot</h3>
+  <div style="display:grid;grid-template-columns:1.25fr 1fr .85fr;gap:6px">
+  <div><label class="f" style="margin-top:0">Day</label><input type="date" id="ffd" value="${f.date}" min="${today()}" ${f.any?'disabled':''} onchange="ffSet()"></div>
+  <div><label class="f" style="margin-top:0">Time</label><select id="fft" onchange="ffSet()"><option value="">Any</option>${timeOpts(f.time===''?-1:f.time,o,c-15)}</select></div>
+  <div><label class="f" style="margin-top:0">How long</label><select id="ffl" onchange="ffSet()">${[30,45,60,75,90,105,120,150,180].map(n=>`<option value="${n}" ${f.len===n?'selected':''}>${lenLabel(n)}</option>`).join('')}</select></div></div>
+  <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px"><input type="checkbox" id="ffa" style="width:auto;margin:0" ${f.any?'checked':''} onchange="ffSet();$('ffd').disabled=this.checked"> Any day in the next 2 weeks</label>
+  <details ${more?'open':''} style="margin-top:4px"><summary class="muted" style="cursor:pointer">More options — whole/half pitch, every week</summary>
+  <div class="grid2"><div><label class="f">Space</label><select id="ffs" onchange="ffSet()">${[['any','Any'],['whole','Whole pitch'],['half','Half pitch']].map(([k,l])=>`<option value="${k}" ${f.space===k?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div><label class="f">Repeat</label><select id="ffw" onchange="ffSet()"><option value="1">Just once</option>${[4,6,8,10,12,16,20].map(n=>`<option value="${n}" ${f.weeks===n?'selected':''}>Every week × ${n}</option>`).join('')}</select></div></div></details>
+  <div class="row" style="margin-top:8px"><button class="btn" style="flex:1" onclick="ffGo()">🔎 Show free slots</button>${f.show?'<button class="btn sec" onclick="view.ff.show=false;render(true)">Clear</button>':''}</div>
+  ${f.show?`<div id="ffr" style="margin-top:10px">${ffResults()}</div>`:''}</div>`;}
+function ffSet(){const f=ffState();f.date=val('ffd')||today();f.any=$('ffa').checked;f.time=val('fft')===''?'':+val('fft');f.len=+val('ffl');f.space=val('ffs');f.weeks=+val('ffw');}
+function ffGo(){ffSet();view.ff.show=true;render(true);setTimeout(()=>{const r=$('ffr');if(r)r.scrollIntoView({behavior:'smooth',block:'start'});},50);}
+function ffAreas(pid,space){const secs=sectionsOf(pid).filter(s=>s.part!==false).map(s=>s.id);return space==='whole'?['whole']:space==='half'?secs:['whole',...secs];}
+const ffArea=(pid,a)=>a==='whole'?(sectionsOf(pid).length?'Whole pitch':''):areaName(pid,a);
+function ffLights(pid,d,e){if(e<=lightsFrom(d))return '';return hasLights(pid)?' · 💡 lights':' · 🌙 dark, no lights';}
+function ffBook(pid,d,s,e,a,w){openBooking({pitch:pid,date:d,start:s,end:e,area:a});
+  setTimeout(()=>{const br=$('br');if(br&&w>1){const ok=[...br.options].map(x=>+x.value).filter(n=>n<=w);br.value=String(ok.length?Math.max(...ok):1);}if(typeof checkBookingForm==='function')checkBookingForm();},30);}
+function ffResults(){const f=ffState(),c=S.config.closeTime,o=S.config.openTime,len=f.len,ps=pitchList().filter(p=>!(isWall(p)&&f.space==='half'));
+  const days=f.any?[...Array(14)].map((_,i)=>addDays(today(),i)):[f.date];
+  if(f.time!==''){
+    const s=f.time,e=s+len,rows=[];
+    if(e>c)return '<div class="msg warn">That runs past closing time — pick an earlier time or a shorter session.</div>';
+    for(const d of days){if(d===today()&&s<nowMins(d))continue;
+      for(const p of ps){let wholeFree=false;
+        for(const a of ffAreas(p.id,f.space)){
+          if(f.space==='any'&&a!=='whole'&&wholeFree)break;
+          if(clash(p.id,d,s,e,null,a))continue;if(a==='whole')wholeFree=true;
+          const busy=[];for(let k=1;k<f.weeks;k++){const dk=addDays(d,7*k);if(clash(p.id,dk,s,e,null,a))busy.push(dk);}
+          rows.push({d,p,a,s,e,busy});}}}
+    if(!rows.length)return `<div class="msg warn">Nothing free ${f.any?'at that time in the next 2 weeks':'then'}. Try another time, a shorter session${f.any?'':', or tick “Any day”'}.</div>`;
+    const dark=r=>r.e>lightsFrom(r.d)&&!hasLights(r.p.id)?1:0;
+    rows.sort((x,y)=>(f.weeks>1?x.busy.length-y.busy.length:0)||(f.any&&f.weeks===1?x.d.localeCompare(y.d):0)||dark(x)-dark(y));
+    let last='',out=`<div class="muted" style="margin-bottom:4px">${rows.length} free option${rows.length>1?'s':''}${f.weeks>1?`, checked for ${f.weeks} weeks`:''}:</div>`;
+    for(const r of rows.slice(0,40)){if(f.any&&f.weeks===1&&r.d!==last){out+=`<div class="dh">${fmtDate(r.d)}${r.d===today()?' · Today':''}</div>`;last=r.d;}
+      const wk=f.weeks>1?(r.busy.length?`<div class="muted" style="color:#9a6a00">⚠️ Free ${f.weeks-r.busy.length} of ${f.weeks} weeks — busy ${r.busy.slice(0,3).map(fmtShort).join(', ')}${r.busy.length>3?'…':''}</div>`:`<div class="muted" style="color:#1a6b30">✅ Free all ${f.weeks} weeks</div>`):'';
+      out+=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;padding:8px 0;border-top:1px solid var(--line)"><div style="min-width:0"><span class="dot" style="background:${esc(r.p.colour)}"></span><b>${esc(r.p.name)}</b> <span class="muted">${esc(r.p.desc||'')}</span>${ffArea(r.p.id,r.a)?` · ${esc(ffArea(r.p.id,r.a))}`:''}<div class="muted">${f.any||f.weeks>1?fmtShort(r.d)+' ':''}${fmtT(r.s)}–${fmtT(r.e)}${ffLights(r.p.id,r.d,r.e)}</div>${wk}</div><button class="btn sm" onclick="ffBook('${r.p.id}','${r.d}',${r.s},${r.e},'${r.a}',${f.weeks})">Book</button></div>`;}
+    return out+(rows.length>40?'<div class="muted">…and more. Narrow it down with a day or space.</div>':'');}
+  let out=f.weeks>1?'<div class="muted" style="margin-bottom:6px">Pick a time to check every week — here are the free times on the day:</div>':'',any=false;
+  for(const d of days.slice(0,f.any?7:1)){const from=d===today()?Math.max(o,ceil15(nowMins(d))):o;let dh='';
+    for(const p of ps){const lines=[];let wholeR=[];
+      for(const a of ffAreas(p.id,f.space)){const r=freeRanges(p.id,d,from,a).filter(([x,y])=>y-x>=len);
+        if(a==='whole')wholeR=r;else if(f.space==='any'&&JSON.stringify(r)===JSON.stringify(wholeR))continue;
+        if(r.length)lines.push(`<div style="margin-top:4px">${ffArea(p.id,a)?`<span class="muted">${esc(ffArea(p.id,a))}</span>`:''}<div class="chips">${r.map(([x,y])=>`<span style="cursor:pointer" onclick="ffBook('${p.id}','${d}',${x},${Math.min(x+len,y)},'${a}',1)">${fmtT(x)}–${fmtT(y)} ＋</span>`).join('')}</div></div>`);}
+      if(lines.length){dh+=`<div style="padding:6px 0;border-top:1px solid var(--line)"><span class="dot" style="background:${esc(p.colour)}"></span><b>${esc(p.name)}</b> <span class="muted">${esc(p.desc||'')}</span>${lines.join('')}</div>`;}}
+    if(dh){any=true;out+=`<div class="dh">${fmtDate(d)}${d===today()?' · Today':''}</div>`+dh;}}
+  return any?out+'<div class="muted" style="margin-top:6px">Tap a time to book it (it starts the booking at the beginning of that free time).</div>':'<div class="msg warn">No free time long enough. Try a shorter session or another day.</div>';}
+
+/* ---------- calendar page: day / week / month + what's coming up ---------- */
+const myTeamBooking=b=>!!me&&(b.by===me.id||(me.teams||[]).some(t=>bookingTeams(b).includes(t)));
+const calShow=b=>!view.cmine||myTeamBooking(b);
+function renderCal(){const m=view.cm||'week';
+  let h=`<div class="strip plain" style="height:90px;background-image:url('${photo('banner')}');background-position:center 78%"></div>
+  <div class="seg">${[['day','Day'],['week','Week'],['month','Month']].map(([k,l])=>`<button class="btn ${m===k?'':'sec'}" onclick="view.cm='${k}';render(true)">${l}</button>`).join('')}</div>`;
+  if(m!=='week'&&me.id!=='guest'&&(me.teams||[]).length)h+=`<div class="row" style="gap:6px;margin:-2px 0 10px"><button class="btn sm ${view.cmine?'sec':''}" onclick="view.cmine=false;render(true)">All bookings</button><button class="btn sm ${view.cmine?'':'sec'}" onclick="view.cmine=true;render(true)">My teams only</button></div>`;
+  h+=m==='day'?calDay():m==='month'?calMonth():renderWeek();
+  return h+upcomingCard();}
+function calDay(){const d=view.date,ps=pitchList();
+  const bs=Object.values(S.bookings).filter(b=>b.date===d&&calShow(b)).sort((a,b)=>a.start-b.start||a.pitch.localeCompare(b.pitch));
+  const seen={},cls=[],o=S.config.openTime,cz=S.config.closeTime;ps.forEach(p=>closuresOn(p.id,d).forEach(c=>{if(!seen[c.id]&&!(c.mow&&(c.end<=o||c.start>=cz))){seen[c.id]=1;cls.push(c);}}));
+  const items=[...cls.map(c=>({t:c.allDay?-1:c.start,c})),...bs.map(b=>({t:b.start,b}))].sort((x,y)=>x.t-y.t);
+  let h=`<div class="datebar"><button class="btn sec" onclick="shiftDay(-1)">‹</button><div class="d">${fmtDate(d)}${d===today()?' <span class="muted">· Today</span>':''}<div class="muted" style="font-size:12px;font-weight:400">🌇 Sunset ${fmtT(sunsetMin(d))}</div></div><button class="btn sec" onclick="shiftDay(1)">›</button></div>`;
+  h+=`<div class="card">${bs.length||cls.length?'':'<div class="muted">Nothing booked'+(view.cmine?' for your teams':'')+'.</div>'}
+  ${items.map(({c,b})=>c?`<div class="it" onclick="openClosureDetail('${c.id}')" style="background:${c.mow?'#eceff1':'#fdecea'}"><div class="t1">${c.mow?'🤖':c.scope==='goals'?'🥅':'🚧'} ${c.allDay?'All day':fmtT(c.start)+'–'+endT(c.end)} · ${esc(c.mow?'Robot mower mowing':c.type)}</div><div class="t2">${esc(pitchNames(c.pitches))}${c.mow?' · can\'t be booked unless parked':''}</div></div>`:`<div class="it" onclick="openBookingDetail('${b.id}')"><div class="t1">${fmtT(b.start)}–${fmtT(b.end)} · ${kindIcon(b)} ${teamHtml(b.team)} ${kindBadge(b)}</div><div class="t2"><span class="dot" style="background:${esc((S.pitches[b.pitch]||{}).colour||'#999')}"></span>${esc(whereLabel(b))} · 👤 ${esc(contactOf(b).name)}${needsLit(b)?' · 💡':''}${b.notes?' · '+esc(b.notes):''}</div></div>`).join('')}
+  <div class="row" style="margin-top:10px"><button class="btn" onclick="view.tab='day';render(true);window.scrollTo(0,0)">＋ Book on this day</button><button class="btn wa sm" onclick="shareDay('${d}')">📤 WhatsApp this day</button></div></div>`;
+  let gh='';
+  const gcl=ps.map(p=>goalClosuresOn(p.id,d).map(c=>`<div class="msg bad" style="cursor:pointer" onclick="openClosureDetail('${c.id}')">🥅 <b>${esc(p.name)} goal areas closed</b> (use juvenile goals) ${c.allDay?'all day':fmtT(c.start)+'–'+fmtT(c.end)} – ${esc(c.type)}${c.note?' · '+esc(c.note):''}</div>`).join('')).join('');
+  const juv=Object.values(S.bookings).filter(b=>b.date===d&&b.goals==='juvenile').sort((a,b)=>a.start-b.start);
+  gh+=`<div class="card"><h3>🥅 Goals</h3>${gcl||'<div class="muted">Goal areas open on all pitches.</div>'}
+  <div style="margin-top:8px"><b>Juvenile goals</b> <span class="muted">(${juvStock()} in total)</span></div>
+  ${juv.length?juv.map(b=>`<div class="muted">${fmtT(b.start)}–${fmtT(b.end)} · ${b.juvGoals} on ${esc(whereLabel(b))} · ${teamHtml(b.team)} (${esc(firstName(b.byName))})</div>`).join(''):'<div class="muted">All free today.</div>'}</div>`;
+  return h+gh;}
+function calMonth(){const d0=view.date.slice(0,8)+'01',first=mondayOf(d0),mo=new Date(d0+'T12:00:00');
+  const prev=new Date(mo.getFullYear(),mo.getMonth()-1,1),next=new Date(mo.getFullYear(),mo.getMonth()+1,1),iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-01';
+  let h=`<div class="datebar"><button class="btn sec" onclick="view.date='${iso(prev)}';render(true)">‹</button><div class="d">${mo.toLocaleDateString('en-IE',{month:'long',year:'numeric'})}</div><button class="btn sec" onclick="view.date='${iso(next)}';render(true)">›</button></div>
+  <div class="card" style="padding:6px"><table class="mo"><tr>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<th>${x}</th>`).join('')}</tr>`;
+  for(let w=0;w<6;w++){const wd=addDays(first,7*w);if(w>3&&wd.slice(0,7)!==d0.slice(0,7))break;h+='<tr>';
+    for(let i=0;i<7;i++){const d=addDays(first,7*w+i),bs=Object.values(S.bookings).filter(b=>b.date===d&&calShow(b)),tr=bs.filter(b=>kindOf(b)==='Training').length,ma=bs.filter(b=>kindOf(b)==='Match').length,ot=bs.length-tr-ma,cl=Object.values(S.closures).some(c=>d>=c.fromDate&&d<=c.toDate);
+      h+=`<td class="${d.slice(0,7)!==d0.slice(0,7)?'om':''}${d===today()?' mt':''}" onclick="view.cm='day';view.date='${d}';render(true)"><b>${+d.slice(8)}</b>${tr?`<span class="md t">${tr}</span>`:''}${ma?`<span class="md m">${ma}</span>`:''}${ot?`<span class="md o">${ot}</span>`:''}${cl?'<span class="md c">🚧</span>':''}</td>`;}
+    h+='</tr>';}
+  return h+`</table><div class="legend" style="margin-top:6px"><span><i style="background:var(--book)"></i>Training</span><span><i style="background:#eadcff"></i>Match</span><span><i style="background:#e0f2f1"></i>Outside</span><span>🚧 Closure</span></div><div class="muted">Tap a day to see it.</div></div>`;}
+function upcomingCard(){const t=today(),now=nowMins(t),mine=me.id!=='guest'&&((me.teams||[]).length||Object.values(S.bookings).some(b=>b.by===me.id));
+  const l=Object.values(S.bookings).filter(b=>(b.date>t||(b.date===t&&b.end>now))&&(!mine||myTeamBooking(b))).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start).slice(0,12);
+  let h=`<div class="card"><h3>⏭️ Coming up${mine?' for you':''}</h3>`,last='';
+  if(!l.length)h+='<div class="muted">Nothing booked yet.</div>';
+  for(const b of l){if(b.date!==last){h+=`<div class="dh" style="margin-top:6px">${fmtDate(b.date)}${b.date===t?' · Today':''}</div>`;last=b.date;}
+    h+=`<div class="it" onclick="openBookingDetail('${b.id}')"><div class="t1">${fmtT(b.start)}–${fmtT(b.end)} · ${kindIcon(b)} ${teamHtml(b.team)}</div><div class="t2"><span class="dot" style="background:${esc((S.pitches[b.pitch]||{}).colour||'#999')}"></span>${esc(whereLabel(b))}${needsLit(b)?' · 💡':''}</div></div>`;}
+  if(mine&&myUpcoming().length)h+=`<button class="btn sec sm" style="margin-top:8px" onclick="saveIcs(myUpcoming(),'my-mullagh-bookings.ics')">📅 Add my ${myUpcoming().length} upcoming session${myUpcoming().length>1?'s':''} to my phone calendar</button>`;
+  return h+'</div>';}
+
+/* ---------- club tab: door codes, indoor hall, photos ---------- */
+function renderClub(){const ps=pitchList();let h=codesCard()||`<div class="card"><h3>🔑 Door codes</h3><div class="muted">No door codes have been shared with you.${isAdmin()?' Add them in Admin.':''}</div></div>`;
+  h+=hallCard();
+  h+=`<details class="card" id="phDet" ${view.phOpen?'open':''} ontoggle="view.phOpen=this.open"><summary style="font-weight:700;cursor:pointer">📷 Pitch photos &amp; map</summary><div class="phgrid" style="margin-top:10px">${photoTile('club','Whole club')}${ps.map(p=>photoTile(p.id,pitchFull(p))).join('')}${photoTile('goalSenior','Senior goals')}${photoTile('goalJuv','Juvenile goals')}${photoTile('drone1','Grounds at dusk')}${photoTile('drone2','Grounds from the back')}${photoTile('clubhouse','Clubhouse')}${photoTile('banner','Club banner')}</div><div class="muted" style="margin-top:6px">Tap a photo to enlarge.</div></details>`;
+  return h;}
 function cellAt(pid,d,m){
   const cl=closuresOn(pid,d).find(c=>{const[a,b]=cWin(c);return m>=a&&m<b;});
   if(cl)return{kind:'closed',key:'c'+cl.id,item:cl};
@@ -1433,7 +1506,7 @@ function renderWeek(){
   let h=`<div class="datebar"><button class="btn sec" onclick="view.date=addDays(view.date,-7);render(true)">‹</button><div class="d">Week of ${fmtShort(mon)}${days.includes(today())?'<div class="muted">This week</div>':''}</div><button class="btn sec" onclick="view.date=addDays(view.date,7);render(true)">›</button></div>`;
   h+=`<div class="card" style="padding:6px"><div class="legend"><span><i style="background:var(--book)"></i>Training</span><span><i style="background:#eadcff"></i>Match</span><span><i style="background:#fff3cd"></i>Request</span><span><i style="background:#e0f2f1"></i>Outside</span><span><i style="background:var(--closed)"></i>Closed</span></div>
   <table class="wk"><tr><th class="wd"></th>${ps.map(p=>`<th style="border-top:4px solid ${esc(p.colour)}">${esc(p.name)}</th>`).join('')}</tr>
-  ${days.map(d=>`<tr class="${d===today()?'wtoday':''}"><td class="wd" onclick="view.mode='day';setDate('${d}')"><b>${new Date(d+'T12:00:00').toLocaleDateString('en-IE',{weekday:'short'})}</b><br>${+d.slice(8)}<div class="muted" style="font-size:10px">🌇${fmtT(sunsetMin(d))}</div></td>${ps.map(p=>{
+  ${days.map(d=>`<tr class="${d===today()?'wtoday':''}"><td class="wd" onclick="view.cm='day';setDate('${d}')"><b>${new Date(d+'T12:00:00').toLocaleDateString('en-IE',{weekday:'short'})}</b><br>${+d.slice(8)}<div class="muted" style="font-size:10px">🌇${fmtT(sunsetMin(d))}</div></td>${ps.map(p=>{
      const cl=closuresOn(p.id,d),gc=goalClosuresOn(p.id,d),bs=bookingsOn(p.id,d);
      return `<td>${cl.filter(c=>!c.mow||(c.start<S.config.closeTime&&c.end>S.config.openTime)).map(c=>c.mow?`<div class="wc wc-mow" onclick="openClosureDetail('${c.id}')">🤖 ${fmtT(c.start)}–${endT(c.end)}</div>`:`<div class="wc wc-closed" onclick="openClosureDetail('${c.id}')">🚧 ${c.allDay?'':fmtT(c.start)+' '}${esc(c.type.split(' /')[0])}</div>`).join('')}${gc.length?'<div class="wc wc-goal">🥅 goal areas shut</div>':''}${bs.map(weekChip).join('')}</td>`;}).join('')}</tr>`).join('')}</table>
   <div class="muted" style="margin-top:6px">Tap a day to open it, or a booking for details.</div></div>`;
@@ -1574,7 +1647,7 @@ function renderBookings(){
   const t=today();
   const list=Object.values(S.bookings).filter(b=>b.date>=t&&(view.bkScope==='all'||b.by===me.id)).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start);
   let h=`<div class="strip" style="background-image:url('${photo('drone2')}')"><div class="txt"><b>Bookings</b><span>${esc(S.config.clubName)} · 3 pitches</span></div></div>
-  <div class="seg"><button class="btn ${view.bkScope==='mine'?'':'sec'}" onclick="view.bkScope='mine';render(true)">My bookings</button><button class="btn ${view.bkScope==='all'?'':'sec'}" onclick="view.bkScope='all';render(true)">All upcoming</button></div>
+  ${requestsCard()+slotReqCard()+mowReqCard()}<div class="seg"><button class="btn ${view.bkScope==='mine'?'':'sec'}" onclick="view.bkScope='mine';render(true)">My bookings</button><button class="btn ${view.bkScope==='all'?'':'sec'}" onclick="view.bkScope='all';render(true)">All upcoming</button></div>
   <div class="grid2" style="margin-bottom:10px"><button class="btn" onclick="openBooking({})">＋ Book a pitch</button><button class="btn sec" onclick="${hallContacts().length?'openHallRequest()':`toast('Hall booking contact not set up yet')`}">🏠 Community Centre</button></div>${me.id!=='guest'&&myUpcoming().length?`<button class="btn sec sm" style="margin-bottom:10px" onclick="saveIcs(myUpcoming(),'my-mullagh-bookings.ics')">📅 Add my ${myUpcoming().length} upcoming session${myUpcoming().length>1?'s':''} to my calendar</button>`:''}`;
   if(!list.length)return h+`<div class="card muted">No upcoming bookings${view.bkScope==='mine'?' made by you':''}.</div>`;
   let last='';
